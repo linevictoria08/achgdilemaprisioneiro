@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cúmplices — O Dilema do Prisioneiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #c8a97e;
+    --accent2: #7e9bc8;
+    --danger: #c87e7e;
+    --success: #7ec88a;
+    --text: #e8e4d8;
+    --muted: #7a7a8a;
+    --glow: rgba(200,169,126,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ========== INTRO SCREEN ========== */
+  #screen-intro {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 30% 20%, rgba(200,169,126,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(126,155,200,0.06) 0%, transparent 60%);
+  }
+
+  .intro-content {
+    max-width: 680px;
+    text-align: center;
+    animation: fadeUp 1s ease both;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.3rem 0.8rem;
+    margin-bottom: 2rem;
+    opacity: 0.8;
+  }
+
+  h1.game-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 900;
+    line-height: 0.9;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  h1.game-title span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+  }
+
+  .intro-divider {
+    width: 60px;
+    height: 1px;
+    background: var(--accent);
+    margin: 0 auto 2.5rem;
+    opacity: 0.4;
+  }
+
+  .intro-text {
+    font-size: 1rem;
+    line-height: 1.8;
+    color: #aaa9be;
+    margin-bottom: 3rem;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .btn-primary {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 1rem 2.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn-primary:hover::after { transform: translateX(0); }
+  .btn-primary:hover { box-shadow: 0 0 30px var(--glow); }
+
+  /* ========== SETUP SCREEN ========== */
+  #screen-setup {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .setup-box {
+    max-width: 560px;
+    width: 100%;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .setup-box h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .setup-box p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 2.5rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .input-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .input-group label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .input-group input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.8rem 1rem;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group input:focus { border-color: var(--accent); }
+
+  .partner-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .partner-card {
+    border: 1px solid var(--border);
+    padding: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    position: relative;
+  }
+
+  .partner-card:hover, .partner-card.selected {
+    border-color: var(--accent);
+    background: rgba(200,169,126,0.05);
+  }
+
+  .partner-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.7rem;
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+
+  .partner-card .partner-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+    color: var(--text);
+  }
+
+  .partner-card .partner-desc {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ========== GAME SCREEN ========== */
+  #screen-game {
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .game-header .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hud {
+    display: flex;
+    gap: 2rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .hud-item { text-align: center; }
+  .hud-label { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 0.2rem; }
+  .hud-value { color: var(--accent); font-weight: 500; font-size: 1rem; }
+
+  .round-indicator {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* Main game area */
+  .game-main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .game-narrative {
+    padding: 3rem 2.5rem;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scene-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0.7;
+  }
+
+  .scene-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .scene-text {
+    font-size: 0.95rem;
+    line-height: 1.9;
+    color: #aaa9be;
+    flex: 1;
+  }
+
+  .scene-text p { margin-bottom: 1rem; }
+
+  .character-speech {
+    border-left: 2px solid var(--accent);
+    padding: 1rem 1.2rem;
+    margin: 1.5rem 0;
+    font-style: italic;
+    color: var(--text);
+    background: rgba(200,169,126,0.04);
+    font-size: 0.9rem;
+  }
+
+  .character-speech .speaker {
+    font-style: normal;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+    display: block;
+    text-transform: uppercase;
+  }
+
+  /* Choices panel */
+  .game-choices {
+    padding: 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  .choices-header {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .choice-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 1.4rem 1.5rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 0.2s;
+  }
+
+  .choice-btn:hover::before { transform: scaleY(1); }
+  .choice-btn:hover { border-color: var(--accent); padding-left: 1.8rem; }
+
+  .choice-btn.cooperar:hover { border-color: var(--success); }
+  .choice-btn.cooperar::before { background: var(--success); }
+  .choice-btn.trair:hover { border-color: var(--danger); }
+  .choice-btn.trair::before { background: var(--danger); }
+
+  .choice-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+
+  .cooperar .choice-tag { color: var(--success); }
+  .trair .choice-tag { color: var(--danger); }
+
+  .choice-text { font-size: 0.9rem; line-height: 1.6; }
+  .choice-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; font-style: italic; }
+
+  /* Theory box */
+  .theory-box {
+    margin-top: auto;
+    border: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    background: rgba(126,155,200,0.04);
+  }
+
+  .theory-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .theory-text { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+
+  /* ========== CONSEQUENCE SCREEN ========== */
+  #screen-consequence {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .consequence-box {
+    max-width: 640px;
+    width: 100%;
+    border: 1px solid var(--border);
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .consequence-header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .outcome-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .outcome-icon.both-cooperate { background: rgba(126,200,138,0.15); }
+  .outcome-icon.both-betray { background: rgba(200,126,126,0.15); }
+  .outcome-icon.you-win { background: rgba(200,169,126,0.15); }
+  .outcome-icon.you-lose { background: rgba(126,155,200,0.15); }
+
+  .outcome-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--text);
+  }
+
+  .outcome-subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .consequence-body {
+    padding: 2rem;
+  }
+
+  .choices-reveal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .choice-reveal-card {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .choice-reveal-card .who {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .choice-reveal-card .what {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+  }
+
+  .choice-reveal-card.cooperou .what { color: var(--success); }
+  .choice-reveal-card.traiu .what { color: var(--danger); }
+
+  .score-change {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .score-item { text-align: center; }
+  .score-who { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .score-delta { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; }
+  .score-delta.pos { color: var(--success); }
+  .score-delta.neg { color: var(--danger); }
+  .score-delta.neu { color: var(--muted); }
+
+  .consequence-text {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: #aaa9be;
+    margin-bottom: 1.5rem;
+  }
+
+  .moral-note {
+    border-left: 2px solid var(--accent2);
+    padding: 0.8rem 1rem;
+    background: rgba(126,155,200,0.04);
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+
+  .btn-next {
+    display: block;
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .btn-next:hover { opacity: 0.85; }
+
+  /* ========== FINAL SCREEN ========== */
+  #screen-final {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 50%, rgba(200,169,126,0.06) 0%, transparent 70%);
+  }
+
+  .final-box {
+    max-width: 700px;
+    width: 100%;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .final-box h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem;
+    margin-bottom: 0.3rem;
+    line-height: 1.1;
+  }
+
+  .ending-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid;
+  }
+
+  .ending-tag.ending-a { color: var(--success); border-color: var(--success); }
+  .ending-tag.ending-b { color: var(--danger); border-color: var(--danger); }
+  .ending-tag.ending-c { color: var(--accent); border-color: var(--accent); }
+  .ending-tag.ending-d { color: var(--accent2); border-color: var(--accent2); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .stat-card {
+    border: 1px solid var(--border);
+    padding: 1.2rem;
+    text-align: center;
+    background: var(--card);
+  }
+
+  .stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-lab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.3rem;
+  }
+
+  .history-log {
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+
+  .history-log-header {
+    padding: 0.7rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 80px 80px;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .history-row:last-child { border-bottom: none; }
+
+  .history-row > div {
+    padding: 0.6rem 0.8rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .history-row > div:last-child { border-right: none; }
+  .h-round { color: var(--muted); }
+  .h-cooperou { color: var(--success); }
+  .h-traiu { color: var(--danger); }
+  .h-pts { text-align: right; }
+
+  .moral-final {
+    padding: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+
+  .moral-final h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 0.8rem;
+    color: var(--accent);
+  }
+
+  .moral-final p {
+    font-size: 0.88rem;
+    line-height: 1.8;
+    color: #aaa9be;
+    margin-bottom: 0.8rem;
+  }
+
+  .moral-final p:last-child { margin-bottom: 0; }
+
+  .btn-restart {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 0.8rem 2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-right: 1rem;
+  }
+
+  .btn-restart:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MATRIX EXPLICATIVA */
+  .matrix-box {
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    background: var(--card);
+  }
+
+  .matrix-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 100px 1fr 1fr;
+    gap: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .matrix-cell {
+    padding: 0.6rem 0.8rem;
+    background: var(--surface);
+    text-align: center;
+  }
+
+  .matrix-cell.header { color: var(--muted); font-size: 0.65rem; text-transform: uppercase; }
+  .matrix-cell.best { background: rgba(126,200,138,0.1); color: var(--success); }
+  .matrix-cell.worst { background: rgba(200,126,126,0.1); color: var(--danger); }
+  .matrix-cell.mixed1 { background: rgba(200,169,126,0.08); color: var(--accent); }
+  .matrix-cell.mixed2 { background: rgba(126,155,200,0.08); color: var(--accent2); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flash {
+    animation: flashAnim 0.3s ease;
+  }
+
+  @keyframes flashAnim {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .game-main { grid-template-columns: 1fr; }
+    .game-narrative { padding: 2rem 1.5rem; border-right: none; border-bottom: 1px solid var(--border); }
+    .game-choices { padding: 2rem 1.5rem; }
+    .game-header { padding: 1rem; }
+    .hud { gap: 1rem; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .history-row { grid-template-columns: 30px 1fr 1fr 60px 60px; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================== INTRO ============================== -->
+<div id="screen-intro" class="screen active">
+  <div class="intro-content">
+    <div class="tag">⚖️ Ética em Jogo · RPG de Escolhas</div>
+    <h1 class="game-title">Cúm<span>plices</span></h1>
+    <p class="subtitle">O Dilema do Prisioneiro</p>
+    <div class="intro-divider"></div>
+    <p class="intro-text">
+      Você e um cúmplice foram capturados. A polícia precisa de confissões.
+      Cada um de vocês, separadamente, terá que decidir: <strong>cooperar</strong> em silêncio — ou <strong>trair</strong> o outro.
+      Mas lembre-se: seu cúmplice também está decidindo. E os interesses nunca são exatamente os mesmos.
+    </p>
+    <button class="btn-primary" onclick="goTo('setup')">Entrar na cela →</button>
+  </div>
+</div>
+
+<!-- ============================== SETUP ============================== -->
+<div id="screen-setup" class="screen">
+  <div class="setup-box">
+    <h2>Antes de começar</h2>
+    <p>// configurar personagem</p>
+
+    <div class="input-group">
+      <label>Seu nome (ou apelido)</label>
+      <input type="text" id="player-name" placeholder="Ex: Marcos, Detetive, Cobra..." maxlength="20">
+    </div>
+
+    <div class="input-group">
+      <label>Escolha seu cúmplice — ele tem uma personalidade própria</label>
+    </div>
+
+    <div class="partner-options">
+      <div class="partner-card selected" onclick="selectPartner(this, 'leal')" data-id="leal">
+        <div class="partner-name">🤝 Sofia</div>
+        <div class="partner-desc">Leal, mas não ingênua. Tende a cooperar — até sentir que está sendo usada.</div>
+      </div>
+      <div class="partner-card" onclick="selectPartner(this, 'calculista')" data-id="calculista">
+        <div class="partner-name">🧠 Rafael</div>
+        <div class="partner-desc">Calculista e frio. Age pelo interesse próprio, mas respeita acordos quando conveniente.</div>
+      </div>
+      <div class="partner-card" onclick="selectPartner(this, 'impulsivo')" data-id="impulsivo">
+        <div class="partner-name">💥 Tiago</div>
+        <div class="partner-desc">Impulsivo e imprevisível. Pode te surpreender — para o bem ou para o mal.</div>
+      </div>
+      <div class="partner-card" onclick="selectPartner(this, 'estrategista')" data-id="estrategista">
+        <div class="partner-name">♟️ Vera</div>
+        <div class="partner-desc">Estrategista pura. Espelha suas decisões — coopera se você coopera, trai se você trai.</div>
+      </div>
+    </div>
+
+    <div class="matrix-box">
+      <div class="matrix-title">📊 Tabela de Pontos (Matriz de Payoff)</div>
+      <div class="matrix-grid">
+        <div class="matrix-cell header"></div>
+        <div class="matrix-cell header">Cúmplice coopera</div>
+        <div class="matrix-cell header">Cúmplice trai</div>
+        <div class="matrix-cell header">Você coopera</div>
+        <div class="matrix-cell best">Você +3 / Cúmplice +3</div>
+        <div class="matrix-cell mixed2">Você +0 / Cúmplice +5</div>
+        <div class="matrix-cell header">Você trai</div>
+        <div class="matrix-cell mixed1">Você +5 / Cúmplice +0</div>
+        <div class="matrix-cell worst">Você +1 / Cúmplice +1</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startGame()">Começar interrogatório →</button>
+  </div>
+</div>
+
+<!-- ============================== GAME ============================== -->
+<div id="screen-game" class="screen">
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="game-header">
+    <div class="logo">Cúmplices</div>
+    <div class="hud">
+      <div class="hud-item">
+        <span class="hud-label">Seus Pontos</span>
+        <span class="hud-value" id="hud-player-score">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label" id="hud-partner-label">Parceiro</span>
+        <span class="hud-value" id="hud-partner-score">0</span>
+      </div>
+    </div>
+    <div class="round-indicator" id="round-indicator">Rodada 1 / 5</div>
+  </div>
+  <div class="game-main">
+    <div class="game-narrative">
+      <div class="scene-label" id="scene-label">Cena 1</div>
+      <h2 class="scene-title" id="scene-title">—</h2>
+      <div class="scene-text" id="scene-text">—</div>
+    </div>
+    <div class="game-choices">
+      <div class="choices-header">// Sua decisão</div>
+      <button class="choice-btn cooperar" onclick="makeChoice('cooperar')">
+        <span class="choice-tag">🤝 Cooperar</span>
+        <div class="choice-text" id="choice-cooperar-text">Ficar em silêncio. Confiar no cúmplice.</div>
+        <div class="choice-hint">Se ambos cooperarem: +3 pts cada</div>
+      </button>
+      <button class="choice-btn trair" onclick="makeChoice('trair')">
+        <span class="choice-tag">🔪 Trair</span>
+        <div class="choice-text" id="choice-trair-text">Confessar e implicar o cúmplice.</div>
+        <div class="choice-hint">Se só você trair: +5 pts / Cúmplice +0</div>
+      </button>
+      <div class="theory-box" id="theory-box">
+        <div class="theory-label">💡 Conceito filosófico</div>
+        <div class="theory-text" id="theory-text">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== CONSEQUENCE ============================== -->
+<div id="screen-consequence" class="screen">
+  <div class="consequence-box">
+    <div class="consequence-header">
+      <div class="outcome-icon" id="outcome-icon">—</div>
+      <div>
+        <div class="outcome-title" id="outcome-title">—</div>
+        <div class="outcome-subtitle" id="outcome-subtitle">—</div>
+      </div>
+    </div>
+    <div class="consequence-body">
+      <div class="choices-reveal">
+        <div class="choice-reveal-card" id="reveal-player">
+          <div class="who" id="reveal-player-who">Você</div>
+          <div class="what" id="reveal-player-what">—</div>
+        </div>
+        <div class="choice-reveal-card" id="reveal-partner">
+          <div class="who" id="reveal-partner-who">—</div>
+          <div class="what" id="reveal-partner-what">—</div>
+        </div>
+      </div>
+      <div class="score-change">
+        <div class="score-item">
+          <div class="score-who">Você</div>
+          <div class="score-delta" id="delta-player">—</div>
+        </div>
+        <div class="score-item">
+          <div class="score-who" id="delta-partner-who">—</div>
+          <div class="score-delta" id="delta-partner">—</div>
+        </div>
+      </div>
+      <div class="consequence-text" id="consequence-text">—</div>
+      <div class="moral-note" id="moral-note">—</div>
+      <button class="btn-next" id="btn-next" onclick="nextRound()">—</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== FINAL ============================== -->
+<div id="screen-final" class="screen">
+  <div class="final-box">
+    <div class="ending-tag" id="ending-tag">—</div>
+    <h2 id="final-title">—</h2>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.5rem;font-family:'IBM Plex Mono',monospace" id="final-subtitle">—</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-val" id="stat-player-total">—</span>
+        <span class="stat-lab">Seus pontos</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="stat-partner-total">—</span>
+        <span class="stat-lab" id="stat-partner-lab">Pontos do parceiro</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="stat-cooperacoes">—</span>
+        <span class="stat-lab">Vezes que você cooperou</span>
+      </div>
+    </div>
+
+    <div class="history-log">
+      <div class="history-log-header">Histórico de Rodadas</div>
+      <div id="history-rows"></div>
+    </div>
+
+    <div class="moral-final" id="moral-final-box">
+      <h3>⚖️ Reflexão Final</h3>
+      <div id="moral-final-text"></div>
+    </div>
+
+    <button class="btn-restart" onclick="restartGame()">↺ Jogar novamente</button>
+    <button class="btn-primary" onclick="showMatrix()">Ver matriz completa</button>
+  </div>
+</div>
+
+<script>
+// ======== STATE ========
+let state = {
+  playerName: 'Você',
+  partnerKey: 'leal',
+  partnerName: 'Sofia',
+  playerScore: 0,
+  partnerScore: 0,
+  round: 0,
+  history: [],
+  partnerHistory: []
+};
+
+// ======== PARTNERS AI ========
+const partners = {
+  leal: {
+    name: 'Sofia',
+    decide(round, playerHistory) {
+      if (round <= 1) return 'cooperar';
+      return playerHistory[round-1] === 'trair' ? 'trair' : 'cooperar';
+    }
+  },
+  calculista: {
+    name: 'Rafael',
+    decide(round, playerHistory) {
+      if (round === 0) return 'cooperar';
+      const myBetrays = playerHistory.filter(h => h === 'trair').length;
+      return myBetrays > round / 2 ? 'trair' : 'cooperar';
+    }
+  },
+  impulsivo: {
+    name: 'Tiago',
+    decide(round, playerHistory) {
+      return Math.random() < 0.6 ? 'cooperar' : 'trair';
+    }
+  },
+  estrategista: {
+    name: 'Vera',
+    decide(round, playerHistory) {
+      if (round === 0) return 'cooperar';
+      return playerHistory[round-1];
+    }
+  }
+};
+
+// ======== SCENES ========
+const scenes = [
+  {
+    label: 'Cena 01 — A Sala de Interrogatório',
+    title: 'O interrogatório começa',
+    text: `<p>A sala cheira a café velho e desespero. Uma única lâmpada balança levemente. O detetive coloca duas fotos sobre a mesa: você e seu cúmplice.</p>
+           <p>"Nós já sabemos que vocês dois estavam juntos. A questão é: <em>quem vai falar primeiro?</em>"</p>
+           <div class="character-speech"><span class="speaker">Detetive Alves</span>"Seu parceiro está na sala ao lado. Vocês não podem se comunicar. Cada um decide por si mesmo. Se os dois ficarem em silêncio — pena mínima para os dois. Se um falar e o outro não — o que falou sai livre, o outro pega tudo."</div>
+           <p>Você sente o suor na palma da mão. Confiar ou garantir o próprio futuro?</p>`,
+    cooperarText: 'Ficar em silêncio. Proteger o cúmplice.',
+    trairText: 'Confessar tudo. Garantir a própria liberdade.',
+    theory: 'O Dilema do Prisioneiro foi formalizado por Merrill Flood e Melvin Dresher em 1950. Ele demonstra que agentes racionais e individuais podem não chegar ao resultado coletivamente ótimo, mesmo quando cooperar seria melhor para todos.'
+  },
+  {
+    label: 'Cena 02 — A Oferta',
+    title: 'Uma proposta tentadora',
+    text: `<p>O detetive volta com um papel. "Recebemos mais informações." Ele fala devagar, sabendo o efeito de cada palavra.</p>
+           <div class="character-speech"><span class="speaker">Detetive Alves</span>"Seu cúmplice pediu 10 minutos com o advogado. Não sei o que estão discutindo. Posso te dizer apenas que a janela fecha em 5 minutos."</div>
+           <p>O detetive sai. Você fica sozinho com seus pensamentos. Seu cúmplice está com o advogado — planejando cooperar ou planejando te trair para sair mais leve?</p>
+           <p>A incerteza é o verdadeiro carrasco.</p>`,
+    cooperarText: 'Esperar com confiança. Manter o acordo.',
+    trairText: 'Agir antes que seja tarde. Se ele vai me trair, eu trago primeiro.',
+    theory: 'Em Teoria dos Jogos, a "dominância estrita" significa que trair é a melhor resposta independente do que o outro fizer. Mas quando ambos agem assim, ambos ficam piores — o chamado "Equilíbrio de Nash subótimo".'
+  },
+  {
+    label: 'Cena 03 — Memórias',
+    title: 'O que você deve ao outro?',
+    text: `<p>Enquanto espera, você pensa nos meses juntos. Nas promessas feitas. No risco que o outro correu por você.</p>
+           <div class="character-speech"><span class="speaker">Sua memória</span>"Lembra quando eu cobri você naquele dia? Podia ter me salvado mas não me movi. Confiei."</div>
+           <p>Lealdade tem peso. Mas pena de prisão também. O coração puxa num sentido, a razão puxa no outro.</p>
+           <p>E o tempo está acabando.</p>`,
+    cooperarText: 'Lealdade antes de tudo. Honrar o vínculo.',
+    trairText: 'Cada um cuida de si. No fundo, todos sabem disso.',
+    theory: 'Immanuel Kant diria que só a ação motivada pelo dever moral tem valor ético. Cooperar por medo não é virtude — mas e cooperar por contrato social? Já Hobbes argumentaria que, sem enforcement externo, a traição é a escolha racional natural.'
+  },
+  {
+    label: 'Cena 04 — A Pressão',
+    title: 'O detetive volta com novidades',
+    text: `<p>"Seu cúmplice acabou de assinar algo." O detetive joga um papel sobre a mesa, mas vira para baixo.</p>
+           <div class="character-speech"><span class="speaker">Detetive Alves</span>"Não posso te mostrar o conteúdo. Mas isso muda tudo. Você tem exatamente 60 segundos para decidir."</div>
+           <p>Pode ser blefe. Provavelmente é blefe. O detetive sempre mente para conseguir confissões — você sabe disso. Mas e se desta vez for verdade?</p>
+           <p>A dúvida é a arma mais poderosa da sala.</p>`,
+    cooperarText: 'É blefe. Manter a posição.',
+    trairText: 'Não posso arriscar. Falar primeiro.',
+    theory: '"Informação assimétrica" — quando uma parte sabe algo que a outra não sabe — é uma das forças mais poderosas nas relações humanas. Na economia, no direito e nas relações pessoais, quem controla a informação, controla o resultado.'
+  },
+  {
+    label: 'Cena 05 — O Momento Final',
+    title: 'Última chance',
+    text: `<p>O relógio na parede. O papel em branco à sua frente. A caneta que pode mudar tudo.</p>
+           <p>Você passou por 4 rodadas de pressão, dúvida e cálculo. Agora é o momento decisivo — o que você acumulou até aqui define quem você é neste jogo.</p>
+           <div class="character-speech"><span class="speaker">Detetive Alves</span>"Decisão final. Sem volta. O que você escolhe diz muito sobre você — não só sobre este caso."</div>
+           <p>Lembre-se: não existe escolha errada. Existe escolha com consequências.</p>`,
+    cooperarText: 'Silêncio até o fim. Confiar uma última vez.',
+    trairText: 'Garantir a própria liberdade. É a última rodada.',
+    theory: '"Reciprocidade" — a tendência humana de retribuir cooperação com cooperação e traição com traição — é um dos fundamentos da cooperação social. Robert Axelrod demonstrou que, em jogos repetidos, a estratégia "Olho por Olho" tende a ser a mais eficiente.'
+  }
+];
+
+// ======== CONSEQUENCE DATA ========
+function getConsequence(playerChoice, partnerChoice, roundIdx) {
+  if (playerChoice === 'cooperar' && partnerChoice === 'cooperar') {
+    return {
+      icon: '🤝', iconClass: 'both-cooperate',
+      title: 'Aliança mantida',
+      subtitle: 'Cooperação mútua',
+      playerDelta: 3, partnerDelta: 3,
+      text: 'Ambos ficaram em silêncio. A confiança se sustentou. O resultado é bom para os dois — não o melhor individualmente possível, mas o melhor coletivamente.',
+      moral: 'Este é o resultado "socialmente ótimo" do dilema. Quando todos cooperam, a soma total de bem-estar é maior. É o fundamento do contrato social: abrir mão de vantagens individuais para garantir benefícios coletivos.'
+    };
+  } else if (playerChoice === 'trair' && partnerChoice === 'trair') {
+    return {
+      icon: '💀', iconClass: 'both-betray',
+      title: 'Colapso mútuo',
+      subtitle: 'Traição bilateral',
+      playerDelta: 1, partnerDelta: 1,
+      text: 'Ambos traíram. Ambos saem com penas pesadas. Cada um tentou maximizar seu próprio ganho e o resultado foi o pior possível para os dois.',
+      moral: 'Este é o "Equilíbrio de Nash" — nenhum dos dois tem incentivo para mudar sua estratégia dado o que o outro fez. Mas o resultado é pior que a cooperação mútua. A lógica individual destruiu o bem coletivo.'
+    };
+  } else if (playerChoice === 'trair' && partnerChoice === 'cooperar') {
+    return {
+      icon: '🗡️', iconClass: 'you-win',
+      title: 'Você saiu na frente',
+      subtitle: 'Traição unilateral',
+      playerDelta: 5, partnerDelta: 0,
+      text: 'Você traiu enquanto o cúmplice confiou. Ganho máximo individual — mas à custa de quem confiou em você. Curto prazo: vantagem. Longo prazo: reputação.',
+      moral: 'Esta é a tentação clássica do dilema. Do ponto de vista da razão pura, trair quando o outro coopera dá o maior ganho individual. Mas em jogos repetidos, essa estratégia destrói a confiança e leva ao colapso da cooperação futura.'
+    };
+  } else {
+    return {
+      icon: '🩸', iconClass: 'you-lose',
+      title: 'Você foi traído',
+      subtitle: 'Confiança explorada',
+      playerDelta: 0, partnerDelta: 5,
+      text: 'Você cooperou. Seu cúmplice traiu. O pior cenário individual para você. A confiança foi usada como fraqueza.',
+      moral: 'Esta é a vulnerabilidade da cooperação: quem coopera quando o outro trai paga o maior custo. É por isso que a confiança é tão difícil de construir — o risco de ser explorado é real. Mas sociedades que não cooperam colapsam.'
+    };
+  }
+}
+
+// ======== NAVIGATION ========
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screenId).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function selectPartner(el, id) {
+  document.querySelectorAll('.partner-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.partnerKey = id;
+}
+
+function startGame() {
+  const name = document.getElementById('player-name').value.trim();
+  state.playerName = name || 'Você';
+  state.partnerName = partners[state.partnerKey].name;
+  state.playerScore = 0;
+  state.partnerScore = 0;
+  state.round = 0;
+  state.history = [];
+  state.partnerHistory = [];
+
+  document.getElementById('hud-partner-label').textContent = state.partnerName;
+  loadRound();
+  goTo('game');
+}
+
+function loadRound() {
+  const r = state.round;
+  const scene = scenes[r];
+
+  document.getElementById('progress-fill').style.width = ((r / scenes.length) * 100) + '%';
+  document.getElementById('round-indicator').textContent = `Rodada ${r+1} / ${scenes.length}`;
+  document.getElementById('scene-label').textContent = scene.label;
+  document.getElementById('scene-title').textContent = scene.title;
+  document.getElementById('scene-text').innerHTML = scene.text;
+  document.getElementById('choice-cooperar-text').textContent = scene.cooperarText;
+  document.getElementById('choice-trair-text').textContent = scene.trairText;
+  document.getElementById('theory-text').textContent = scene.theory;
+  document.getElementById('hud-player-score').textContent = state.playerScore;
+  document.getElementById('hud-partner-score').textContent = state.partnerScore;
+
+  document.querySelector('.game-main').classList.add('flash');
+  setTimeout(() => document.querySelector('.game-main').classList.remove('flash'), 300);
+}
+
+function makeChoice(playerChoice) {
+  const r = state.round;
+  const partnerChoice = partners[state.partnerKey].decide(r, state.history);
+  const cons = getConsequence(playerChoice, partnerChoice, r);
+
+  state.history.push(playerChoice);
+  state.partnerHistory.push(partnerChoice);
+  state.playerScore += cons.playerDelta;
+  state.partnerScore += cons.partnerDelta;
+
+  const icon = document.getElementById('outcome-icon');
+  icon.textContent = cons.icon;
+  icon.className = 'outcome-icon ' + cons.iconClass;
+
+  document.getElementById('outcome-title').textContent = cons.title;
+  document.getElementById('outcome-subtitle').textContent = cons.subtitle;
+
+  const revealPlayer = document.getElementById('reveal-player');
+  revealPlayer.className = 'choice-reveal-card ' + (playerChoice === 'cooperar' ? 'cooperou' : 'traiu');
+  document.getElementById('reveal-player-who').textContent = state.playerName;
+  document.getElementById('reveal-player-what').textContent = playerChoice === 'cooperar' ? 'Cooperou 🤝' : 'Traiu 🔪';
+
+  const revealPartner = document.getElementById('reveal-partner');
+  revealPartner.className = 'choice-reveal-card ' + (partnerChoice === 'cooperar' ? 'cooperou' : 'traiu');
+  document.getElementById('reveal-partner-who').textContent = state.partnerName;
+  document.getElementById('reveal-partner-what').textContent = partnerChoice === 'cooperar' ? 'Cooperou 🤝' : 'Traiu 🔪';
+
+  const dpEl = document.getElementById('delta-player');
+  dpEl.textContent = '+' + cons.playerDelta;
+  dpEl.className = 'score-delta ' + (cons.playerDelta >= 3 ? 'pos' : cons.playerDelta === 0 ? 'neg' : 'neu');
+
+  document.getElementById('delta-partner-who').textContent = state.partnerName;
+  const dpEl2 = document.getElementById('delta-partner');
+  dpEl2.textContent = '+' + cons.partnerDelta;
+  dpEl2.className = 'score-delta ' + (cons.partnerDelta >= 3 ? 'pos' : cons.partnerDelta === 0 ? 'neg' : 'neu');
+
+  document.getElementById('consequence-text').textContent = cons.text;
+  document.getElementById('moral-note').textContent = cons.moral;
+
+  state.round++;
+  const isLast = state.round >= scenes.length;
+  document.getElementById('btn-next').textContent = isLast ? 'Ver resultado final →' : 'Próxima rodada →';
+
+  goTo('consequence');
+}
+
+function nextRound() {
+  if (state.round >= scenes.length) {
+    showFinal();
+  } else {
+    loadRound();
+    goTo('game');
+  }
+}
+
+function showFinal() {
+  const totalRounds = scenes.length;
+  const cooperacoes = state.history.filter(h => h === 'cooperar').length;
+  const traicoes = totalRounds - cooperacoes;
+  const scoreDiff = state.playerScore - state.partnerScore;
+
+  let endingClass, endingLabel, finalTitle, finalSubtitle;
+
+  if (cooperacoes >= 4) {
+    endingClass = 'ending-a';
+    endingLabel = '★ Fim: Aliança Inabalável';
+    finalTitle = 'A confiança venceu';
+    finalSubtitle = 'Você escolheu o bem coletivo acima do ganho individual';
+  } else if (traicoes >= 4) {
+    endingClass = 'ending-b';
+    endingLabel = '⚠ Fim: Colapso da Confiança';
+    finalTitle = 'A desconfiança dominou';
+    finalSubtitle = 'O medo e o cálculo individual guiaram suas escolhas';
+  } else if (scoreDiff > 5) {
+    endingClass = 'ending-c';
+    endingLabel = '↑ Fim: Oportunista';
+    finalTitle = 'Você jogou para si mesmo';
+    finalSubtitle = 'Ganho individual alto — mas a que custo?';
+  } else {
+    endingClass = 'ending-d';
+    endingLabel = '⟳ Fim: O Equilibrista';
+    finalTitle = 'Entre dois mundos';
+    finalSubtitle = 'Nem totalmente leal, nem totalmente calculista';
+  }
+
+  document.getElementById('ending-tag').textContent = endingLabel;
+  document.getElementById('ending-tag').className = 'ending-tag ' + endingClass;
+  document.getElementById('final-title').textContent = finalTitle;
+  document.getElementById('final-subtitle').textContent = finalSubtitle;
+  document.getElementById('stat-player-total').textContent = state.playerScore;
+  document.getElementById('stat-partner-total').textContent = state.partnerScore;
+  document.getElementById('stat-partner-lab').textContent = `Pontos de ${state.partnerName}`;
+  document.getElementById('stat-cooperacoes').textContent = cooperacoes + '/' + totalRounds;
+
+  const historyEl = document.getElementById('history-rows');
+  historyEl.innerHTML = '';
+  for (let i = 0; i < totalRounds; i++) {
+    const ph = state.history[i];
+    const pp = state.partnerHistory[i];
+    const cons = getConsequence(ph, pp, i);
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    row.innerHTML = `
+      <div class="h-round">${i+1}</div>
+      <div class="${ph === 'cooperar' ? 'h-cooperou' : 'h-traiu'}">${ph === 'cooperar' ? '🤝 Cooperou' : '🔪 Traiu'}</div>
+      <div class="${pp === 'cooperar' ? 'h-cooperou' : 'h-traiu'}">${pp === 'cooperar' ? '🤝 Cooperou' : '🔪 Traiu'} (${state.partnerName})</div>
+      <div class="h-pts" style="color:${cons.playerDelta >= 3 ? 'var(--success)' : cons.playerDelta === 0 ? 'var(--danger)' : 'var(--accent)'}">+${cons.playerDelta} pts</div>
+      <div class="h-pts" style="color:${cons.partnerDelta >= 3 ? 'var(--success)' : cons.partnerDelta === 0 ? 'var(--danger)' : 'var(--accent)'}">+${cons.partnerDelta} pts</div>
+    `;
+    historyEl.appendChild(row);
+  }
+
+  let moralHTML = '';
+  if (cooperacoes >= 4) {
+    moralHTML = `<p>Você demonstrou que a cooperação sustentada é possível — e vantajosa. Em jogos repetidos, como mostrou Robert Axelrod em seus famosos torneios de dilema do prisioneiro nos anos 1980, estratégias baseadas em confiança e reciprocidade tendem a superar estratégias puramente egoístas.</p>
+    <p>Isso nos diz algo profundo sobre a sociedade: <strong>leis, contratos, reputação e cultura existem para tornar a cooperação possível</strong> em larga escala — criando o "enforcement externo" que o dilema do prisioneiro pede.</p>`;
+  } else if (traicoes >= 4) {
+    moralHTML = `<p>Você escolheu a lógica do interesse individual quase sempre. Em uma única rodada, faz sentido racional. Mas em relacionamentos, sociedades e instituições, a traição sistemática destrói o tecido social que nos permite viver juntos.</p>
+    <p>Thomas Hobbes descreveu um mundo sem cooperação como "<em>solitário, pobre, sujo, brutal e breve</em>". A questão ética não é apenas o que é mais vantajoso — mas que tipo de mundo suas escolhas constroem.</p>`;
+  } else {
+    moralHTML = `<p>Você navegou entre cooperação e traição dependendo do contexto. Isso reflete a complexidade real das decisões morais: raramente são preto no branco.</p>
+    <p>O dilema do prisioneiro nos ensina que <strong>ética e estratégia raramente estão separadas</strong>. Nossas escolhas moldam a confiança dos outros em nós — e essa confiança tem valor econômico, social e moral que vai muito além de um único momento de decisão.</p>
+    <p>A grande pergunta que fica: <em>suas escolhas refletem quem você quer ser, ou apenas quem você foi forçado a ser pelas circunstâncias?</em></p>`;
+  }
+
+  document.getElementById('moral-final-text').innerHTML = moralHTML;
+  goTo('final');
+}
+
+function restartGame() {
+  state = {
+    playerName: 'Você',
+    partnerKey: 'leal',
+    partnerName: 'Sofia',
+    playerScore: 0,
+    partnerScore: 0,
+    round: 0,
+    history: [],
+    partnerHistory: []
+  };
+  document.getElementById('player-name').value = '';
+  document.querySelectorAll('.partner-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector('[data-id="leal"]').classList.add('selected');
+  goTo('setup');
+}
+
+function showMatrix() {
+  alert('📊 Matriz de Payoff completa:\n\nAmbos cooperam → +3 / +3 (ótimo coletivo)\nVocê trai, outro coopera → +5 / +0 (tentação)\nVocê coopera, outro trai → +0 / +5 (ingenuidade)\nAmbos traem → +1 / +1 (equilíbrio de Nash)\n\nO dilema: individualmente racional trair, mas coletivamente melhor cooperar.');
+}
+</script>
+</body>
+</html>
